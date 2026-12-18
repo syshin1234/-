@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>마이 리틀 펫 - 펫 키우기</title>
+  <style>
+    :root {
+      --bg: #f6f3ee;
+      --card: #ffffff;
+      --primary: #ff8c69;
+      --primary-dark: #e86f4c;
+      --accent: #6c9eff;
+      --gold: #f5b700;
+      --text: #2e2a27;
+      --sub: #7b736b;
+      --border: #ede6dc;
+      --soft: #faf7f2;
+      --green: #3cb371;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+      background: linear-gradient(180deg, #ffeede 0%, #f6f3ee 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 16px 12px 32px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 410px;
+      background: var(--card);
+      border-radius: 28px;
+      box-shadow: 0 18px 45px rgba(80, 50, 20, 0.12);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 740px;
+    }
+
+    /* Header */
+    .header {
+      padding: 14px 16px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fff9f2;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { font-weight: 800; font-size: 16px; color: #3a2e25; }
+    .top-actions { display: flex; gap: 6px; align-items: center; }
+    .chip {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .icon-btn {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 5px 8px;
+      font-size: 11px;
+      cursor: pointer;
+      color: var(--sub);
+      font-weight: 600;
+    }
+    .icon-btn:active { transform: scale(0.95); }
+
+    /* Main Content */
+    .content { flex: 1; padding: 14px 16px; display: none; flex-direction: column; gap: 12px; }
+    .content.active { display: flex; }
+
+    /* Pet Info Card */
+    .pet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--soft);
+      padding: 11px 14px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+    }
+    .pet-title-wrap { display: flex; align-items: center; gap: 8px; }
+    .pet-name { font-size: 19px; font-weight: 800; cursor: pointer; }
+    .badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      color: #fff;
+    }
+    .badge-normal { background: #8e9aaf; }
+    .badge-rare { background: #4a90e2; }
+    .badge-epic { background: #9b59b6; }
+    .badge-legend { background: linear-gradient(90deg, #f5b700, #ff6b6b); }
+    .lv-pill { font-size: 14px; font-weight: 800; color: var(--primary-dark); }
+
+    /* EXP Bar */
+    .exp-box { display: flex; flex-direction: column; gap: 5px; }
+    .exp-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--sub); font-weight: 600; }
+    .exp-track {
+      height: 13px;
+      background: #efe8de;
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+    .exp-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ffb347, #ff7b54);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Stage (진화/장착 스킨별 파스텔 배경 전환) */
+    .stage {
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      height: 258px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.6s ease, border-color 0.6s ease;
+    }
+    .stage.stage-0 {
+      background: radial-gradient(circle at 50% 60%, #fff9f2 0%, #fdebd0 100%);
+      border-color: #f3d8b8;
+    }
+    .stage.stage-1 {
+      background: radial-gradient(circle at 50% 60%, #eef9ff 0%, #c8e7f5 100%);
+      border-color: #a9d6ec;
+    }
+    .stage.stage-2 {
+      background: radial-gradient(circle at 50% 60%, #f8f0ff 0%, #dfc7f5 100%);
+      border-color: #ccb0e8;
+    }
+    .stage.stage-3 {
+      background: radial-gradient(circle at 50% 60%, #fffdf0 0%, #ffe0e6 55%, #fff0b8 100%);
+      border-color: #f5d073;
+    }
+
+    .bubble {
+      position: absolute;
+      top: 14px;
+      background: #fff;
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #4d4239;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      z-index: 2;
+    }
+    .pet-svg-wrap {
+      width: 185px;
+      height: 185px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease;
+      margin-top: 10px;
+    }
+    .pet-svg-wrap.bounce { animation: bounce 0.45s ease; }
+    .pet-svg-wrap.evolve { animation: evolvePop 0.9s ease; }
+    @keyframes bounce {
+      0%, 100% { transform: scale(1) translateY(0); }
+      35% { transform: scale(1.10, 0.92) translateY(-12px); }
+      65% { transform: scale(0.96, 1.04) translateY(0); }
+    }
+    @keyframes evolvePop {
+      0% { transform: scale(1); filter: brightness(1); }
+      40% { transform: scale(0.65) rotate(-6deg); filter: brightness(2.2); }
+      75% { transform: scale(1.18) rotate(4deg); filter: brightness(1.6); }
+      100% { transform: scale(1) rotate(0); filter: brightness(1); }
+    }
+    .stage-hint {
+      position: absolute;
+      bottom: 10px;
+      font-size: 11px;
+      color: #7d7065;
+      font-weight: 600;
+    }
+    .float-txt {
+      position: absolute;
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--primary-dark);
+      pointer-events: none;
+      animation: floatUp 0.9s ease forwards;
+      z-index: 5;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-48px) scale(1.15); }
+    }
+
+    /* Skin Selector */
+    .skin-bar {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .skin-bar-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--sub);
+      display: flex;
+      justify-content: space-between;
+    }
+    .skin-pills {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+    .skin-pill {
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .skin-pill.active {
+      border-color: var(--primary);
+      background: #fff0e6;
+      color: var(--primary-dark);
+    }
+    .skin-pill:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      background: #f2ede6;
+    }
+
+    /* Buttons */
+    .feed-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .feed-col { display: flex; flex-direction: column; gap: 6px; }
+    .btn {
+      border: none;
+      border-radius: 16px;
+      padding: 11px 10px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: transform 0.12s, opacity 0.2s;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-normal { background: #fff0e2; color: #b8532a; border: 1.5px solid #ffd1ad; }
+    .btn-normal-5 { background: #ffe0c2; color: #9c401c; border: 1.5px solid #ffb880; padding: 8px 10px; font-size: 12px; }
+    .btn-premium { background: linear-gradient(135deg, #ffe29f, #ffa99f); color: #5b2c20; }
+    .btn-premium-5 { background: linear-gradient(135deg, #ffd166, #ff8fab); color: #4a1e16; padding: 8px 10px; font-size: 12px; }
+    .btn-primary { background: var(--primary); color: #fff; padding: 12px; }
+    .btn-sub { font-size: 11px; font-weight: 600; opacity: 0.85; }
+
+    .mini-stats {
+      display: flex;
+      justify-content: space-between;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 9px 14px;
+      font-size: 12px;
+      color: var(--sub);
+      font-weight: 600;
+    }
+
+    /* Collection / Mission / Gacha Cards */
+    .section-title { font-size: 16px; font-weight: 800; margin: 2px 0; }
+    .card {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 14px;
+    }
+    .pet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pet-slot {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .pet-slot.owned.selected { border-color: var(--primary); background: #fff8f2; }
+    .pet-slot.locked { opacity: 0.48; cursor: default; filter: grayscale(0.85); }
+    .pet-slot svg { width: 84px; height: 84px; }
+    .slot-name { font-size: 13px; font-weight: 800; margin-top: 4px; }
+    .slot-meta { font-size: 11px; color: var(--sub); margin-top: 2px; }
+
+    .mission-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 8px;
+    }
+    .mission-info { display: flex; flex-direction: column; gap: 3px; }
+    .mission-title { font-size: 13px; font-weight: 800; }
+    .mission-prog { font-size: 11px; color: var(--sub); font-weight: 600; }
+    .mission-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+    }
+    .mission-btn.done { background: #e2dcd5; color: #8c8279; cursor: default; }
+
+    /* Gacha */
+    .seg {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #efe8de;
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .seg button {
+      border: none;
+      border-radius: 9px;
+      padding: 9px;
+      font-weight: 800;
+      font-size: 13px;
+      background: transparent;
+      color: var(--sub);
+      cursor: pointer;
+    }
+    .seg button.active { background: #fff; color: var(--text); box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    .gacha-stage {
+      background: #fff;
+      border: 2px dashed #e2d4c3;
+      border-radius: 20px;
+      padding: 20px 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .gacha-result { font-size: 13.5px; font-weight: 800; min-height: 24px; color: #3d332c; line-height: 1.45; }
+    .pull-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      width: 100%;
+    }
+    .pull-btns .btn {
+      padding: 11px 6px;
+      font-size: 12px;
+      border-radius: 12px;
+    }
+    .shop-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .shop-btn {
+      width: 100%;
+      background: #2e2a27;
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 11px 8px;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .rate-link {
+      background: none;
+      border: none;
+      color: var(--sub);
+      text-decoration: underline;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      align-self: center;
+    }
+
+    /* Bottom Nav */
+    .nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--border);
+      background: #fff;
+      padding: 8px 6px;
+    }
+    .nav button {
+      border: none;
+      background: none;
+      padding: 8px 4px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #9e9389;
+      cursor: pointer;
+    }
+    .nav button.active { color: var(--primary-dark); background: #fff3ea; }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 340px;
+      background: #fff;
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+    }
+    .modal h3 { margin: 0 0 10px; font-size: 16px; }
+    .modal p, .modal li { font-size: 13px; color: #544a42; line-height: 1.5; }
+    .modal ul { padding-left: 18px; margin: 8px 0 14px; }
+    .toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(46, 42, 39, 0.92);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      display: none;
+      z-index: 200;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top Bar -->
+    <div class="header">
+      <div class="brand">🐾 마이 리틀 펫</div>
+      <div class="top-actions">
+        <div class="chip">🎟️ <span id="ticketCount">2</span></div>
+        <button class="icon-btn" id="nextDayBtn" title="테스트: 다음 날로 이동">다음날</button>
+        <button class="icon-btn" id="resetBtn" title="데이터 초기화">초기화</button>
+      </div>
+    </div>
+
+    <!-- Tab 1: Home -->
+    <div class="content active" id="tab-home">
+      <div class="pet-header">
+        <div class="pet-title-wrap">
+          <div class="pet-name" id="petName" title="클릭해서 이름 변경">멍멍이</div>
+          <span class="badge badge-normal" id="petGrade">노말</span>
+        </div>
+        <div class="lv-pill" id="petLv">Lv.1</div>
+      </div>
+
+      <div class="exp-box">
+        <div class="exp-meta">
+          <span id="stageLabel">아기 단계 (다음 진화 Lv.20)</span>
+          <span id="expText">0 / 50 EXP</span>
+        </div>
+        <div class="exp-track"><div class="exp-fill" id="expFill"></div></div>
+      </div>
+
+      <div class="stage stage-0" id="petStage">
+        <div class="bubble" id="petBubble">안녕! 밥 먹을 시간이야~</div>
+        <div class="pet-svg-wrap" id="petSvgWrap"></div>
+        <div class="stage-hint">펫을 터치해서 쓰다듬어 주세요!</div>
+      </div>
+
+      <!-- 진화 이전 스킨 선택 바 -->
+      <div class="skin-bar">
+        <div class="skin-bar-title">
+          <span>외형 스킨 선택 (해금된 이전 단계 장착 가능)</span>
+          <span id="skinStatusText">현재: 아기</span>
+        </div>
+        <div class="skin-pills" id="skinPills"></div>
+      </div>
+
+      <div class="feed-grid">
+        <div class="feed-col">
+          <button class="btn btn-normal" id="feedNormalBtn">
+            <span>🍖 일반 먹이 1개 (+5)</span>
+            <span class="btn-sub" id="normalInfo">오늘 무료 5/5 · 보유 0</span>
+          </button>
+          <button class="btn btn-normal-5" id="feedNormal5Btn">
+            <span>🍖 일반 5개 한꺼번에</span>
+          </button>
+        </div>
+        <div class="feed-col">
+          <button class="btn btn-premium" id="feedPremiumBtn">
+            <span>🥩 고급 먹이 1개 (+20)</span>
+            <span class="btn-sub" id="premiumInfo">보유 0개</span>
+          </button>
+          <button class="btn btn-premium-5" id="feedPremium5Btn">
+            <span>🥩 고급 5개 한꺼번에</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mini-stats">
+        <span>오늘 쓰다듬기: <strong id="petTouchStat">0</strong>회</span>
+        <span>보유 펫: <strong id="ownedStat">1</strong> / 5종</span>
+      </div>
+    </div>
+
+    <!-- Tab 2: Collection -->
+    <div class="content" id="tab-collection">
+      <div class="section-title">내 펫 도감 & 교체</div>
+      <div class="card" style="font-size:12px;color:#6c6258;">
+        보유한 펫을 눌러 메인 파트너로 교체하세요. 각 펫의 이전 진화 스킨은 홈 화면의 <strong>외형 스킨 선택</strong>에서 언제든 바꿀 수 있습니다.
+      </div>
+      <div class="pet-grid" id="petGrid"></div>
+    </div>
+
+    <!-- Tab 3: Missions -->
+    <div class="content" id="tab-missions">
+      <div class="section-title">데일리 미션</div>
+      <div class="card" style="font-size:12px;color:#6c6258;">
+        매일 초기화되는 미션을 클리어하고 뽑기 티켓을 모아보세요!
+      </div>
+      <div id="missionList"></div>
+    </div>
+
+    <!-- Tab 4: Gacha -->
+    <div class="content" id="tab-gacha">
+      <div class="section-title">뽑기 상점</div>
+      <div class="seg">
+        <button id="segFood" class="active">먹이 뽑기</button>
+        <button id="segPet">펫 뽑기 (각 20%)</button>
+      </div>
+
+      <div class="gacha-stage">
+        <div id="gachaIcon" style="font-size:52px;">🎁</div>
+        <div class="gacha-result" id="gachaResult">원하는 횟수로 뽑기를 시작하세요!</div>
+        <div class="pull-btns">
+          <button class="btn btn-primary" id="pull1Btn">1회 뽑기<span class="btn-sub">티켓 1장</span></button>
+          <button class="btn btn-primary" style="background:#f59e0b;" id="pull10Btn">10회 뽑기<span class="btn-sub">티켓 10장</span></button>
+          <button class="btn btn-primary" style="background:#9333ea;" id="pull100Btn">100회 뽑기<span class="btn-sub">티켓 100장</span></button>
+        </div>
+        <button class="rate-link" id="rateBtn">확률 보기</button>
+      </div>
+
+      <div class="shop-grid">
+        <button class="shop-btn" id="buyTickets10Btn">[테스트] 티켓 +10장</button>
+        <button class="shop-btn" id="buyTickets100Btn" style="background:#4a3b32;">[테스트] 티켓 +100장</button>
+      </div>
+      <div style="font-size:11px;color:#8c8279;text-align:center;">
+        * 실제 서비스 전환 시 이 버튼에 토스페이먼츠 등 결제 모듈을 연동하면 됩니다.
+      </div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="nav">
+      <button class="active" data-tab="home"><span>🏠</span>홈</button>
+      <button data-tab="collection"><span>📖</span>도감</button>
+      <button data-tab="missions"><span>✅</span>미션</button>
+      <button data-tab="gacha"><span>🎰</span>뽑기</button>
+    </div>
+  </div>
+
+  <!-- Rate Modal -->
+  <div class="modal-bg" id="rateModal">
+    <div class="modal">
+      <h3>📊 뽑기 확률 공개</h3>
+      <p><strong>먹이 뽑기</strong></p>
+      <ul>
+        <li>일반 먹이 2개 (+5 EXP ×2): <strong>60.0%</strong></li>
+        <li>고급 먹이 1개 (+20 EXP): <strong>30.0%</strong></li>
+        <li>고급 먹이 2개 (+20 EXP ×2): <strong>10.0%</strong></li>
+      </ul>
+      <p><strong>펫 뽑기</strong> (중복 획득 시 고급 먹이 +2개로 자동 전환)</p>
+      <ul>
+        <li>강아지: <strong>20.0%</strong></li>
+        <li>고양이: <strong>20.0%</strong></li>
+        <li>햄스터: <strong>20.0%</strong></li>
+        <li>토끼: <strong>20.0%</strong></li>
+        <li>앵무새: <strong>20.0%</strong></li>
+      </ul>
+      <button class="btn btn-primary" style="width:100%;" id="closeRateBtn">닫기</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "my_little_pet_v3";
+    const STAGE_NAMES = ["아기", "성장", "성체", "전설"];
+    const PET_TYPES = [
+      { id: "dog", species: "강아지", defaultName: "멍멍이" },
+      { id: "cat", species: "고양이", defaultName: "나비" },
+      { id: "hamster", species: "햄스터", defaultName: "해씨" },
+      { id: "rabbit", species: "토끼", defaultName: "콩이" },
+      { id: "parrot", species: "앵무새", defaultName: "초록이" }
+    ];
+
+    const LINES = [
+      "안녕! 오늘도 같이 놀자~",
+      "쓰다듬어 주면 기분이 좋아져!",
+      "맛있는 간식 먹고 쑥쑥 클래!",
+      "꾸준히 키워줘서 고마워 💕"
+    ];
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    }
+
+    function createInitialState() {
+      const starter = PET_TYPES[Math.floor(Math.random() * PET_TYPES.length)];
+      return {
+        date: getTodayStr(),
+        dayOffset: 0,
+        activePetId: starter.id,
+        ownedPets: {
+          [starter.id]: { name: starter.defaultName, level: 1, exp: 0, skinStage: 0 }
+        },
+        inventory: {
+          normalFood: 0,
+          premiumFood: 1,
+          tickets: 2
+        },
+        daily: {
+          freeNormalLeft: 5,
+          fedNormalCount: 0,
+          petTouches: 0,
+          missionsClaimed: { checkin: false, feed3: false, touch5: false }
+        }
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("my_little_pet_v2");
+        if (!raw) return createInitialState();
+        const s = JSON.parse(raw);
+        if (!s.ownedPets || !s.activePetId) return createInitialState();
+        // 기존 데이터 호환: skinStage가 없으면 현재 진화 단계로 기본 설정
+        Object.keys(s.ownedPets).forEach(k => {
+          const p = s.ownedPets[k];
+          const maxStage = getStageInfo(p.level).stage;
+          if (typeof p.skinStage !== "number" || p.skinStage > maxStage) {
+            p.skinStage = maxStage;
+          }
+        });
+        return s;
+      } catch {
+        return createInitialState();
+      }
+    }
+
+    let state = loadState();
+    let gachaMode = "food";
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function checkDailyReset(forceNextDay = false) {
+      const today = getTodayStr();
+      if (forceNextDay || state.date !== today) {
+        state.date = today;
+        if (forceNextDay) state.dayOffset = (state.dayOffset || 0) + 1;
+        state.daily = {
+          freeNormalLeft: 5,
+          fedNormalCount: 0,
+          petTouches: 0,
+          missionsClaimed: { checkin: false, feed3: false, touch5: false }
+        };
+        saveState();
+      }
+    }
+
+    function getExpNeeded(level) {
+      if (level >= 50) return 0;
+      if (level <= 20) return 50;
+      if (level <= 40) return 100;
+      return 200;
+    }
+
+    function getStageInfo(level) {
+      if (level >= 50) return { stage: 3, label: "레전드", gradeClass: "badge-legend", desc: "최종 진화 완료 (MAX)" };
+      if (level >= 40) return { stage: 2, label: "에픽", gradeClass: "badge-epic", desc: "성체 단계 (다음 진화 Lv.50)" };
+      if (level >= 20) return { stage: 1, label: "레어", gradeClass: "badge-rare", desc: "성장 단계 (다음 진화 Lv.40)" };
+      return { stage: 0, label: "노말", gradeClass: "badge-normal", desc: "아기 단계 (다음 진화 Lv.20)" };
+    }
+
+    /* 현실감 있는 5종 x 4단계 커스텀 SVG 일러스트 (그라데이션/입체 음영/해부학적 비율 적용) */
+    function renderPetSVG(petId, stage) {
+      const uid = `${petId}_${stage}_${Math.floor(Math.random() * 9999)}`;
+      const shadow = `<ellipse cx="100" cy="172" rx="${46 + stage * 5}" ry="9" fill="rgba(45,35,25,0.16)"/>`;
+
+      let defs = `
+        <defs>
+          <radialGradient id="furDog_${uid}" cx="45%" cy="35%" r="65%">
+            <stop offset="0%" stop-color="#f3c68f"/>
+            <stop offset="65%" stop-color="#c98842"/>
+            <stop offset="100%" stop-color="#915a24"/>
+          </radialGradient>
+          <radialGradient id="furDogCream_${uid}" cx="50%" cy="35%" r="65%">
+            <stop offset="0%" stop-color="#fffdf8"/>
+            <stop offset="100%" stop-color="#eadbc6"/>
+          </radialGradient>
+          <radialGradient id="furCat_${uid}" cx="42%" cy="32%" r="65%">
+            <stop offset="0%" stop-color="#f7cfb0"/>
+            <stop offset="65%" stop-color="#d49562"/>
+            <stop offset="100%" stop-color="#9b6036"/>
+          </radialGradient>
+          <radialGradient id="furHam_${uid}" cx="48%" cy="32%" r="68%">
+            <stop offset="0%" stop-color="#fae5be"/>
+            <stop offset="65%" stop-color="#dfa965"/>
+            <stop offset="100%" stop-color="#a87439"/>
+          </radialGradient>
+          <radialGradient id="furRab_${uid}" cx="45%" cy="30%" r="68%">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="70%" stop-color="#f0e8e3"/>
+            <stop offset="100%" stop-color="#d4c7c0"/>
+          </radialGradient>
+          <linearGradient id="parrotBody_${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#74c69d"/>
+            <stop offset="55%" stop-color="#2d6a4f"/>
+            <stop offset="100%" stop-color="#1b4332"/>
+          </linearGradient>
+          <linearGradient id="phoenixBody_${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#ffd166"/>
+            <stop offset="50%" stop-color="#ff6d00"/>
+            <stop offset="100%" stop-color="#b5179e"/>
+          </linearGradient>
+          <linearGradient id="armor_${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#edf2f4"/>
+            <stop offset="50%" stop-color="#adb5bd"/>
+            <stop offset="100%" stop-color="#495057"/>
+          </linearGradient>
+          <linearGradient id="gold_${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#fff3b0"/>
+            <stop offset="50%" stop-color="#f4b400"/>
+            <stop offset="100%" stop-color="#a66f00"/>
+          </linearGradient>
+        </defs>
+      `;
+
+      let aura = "";
+      if (stage === 1) {
+        aura = `<ellipse cx="100" cy="112" rx="74" ry="64" fill="rgba(74,144,226,0.10)"/>`;
+      } else if (stage === 2) {
+        aura = `<circle cx="100" cy="108" r="78" fill="rgba(155,89,182,0.11)" stroke="rgba(155,89,182,0.45)" stroke-width="2" stroke-dasharray="6 4"/>`;
+      } else if (stage >= 3) {
+        aura = `
+          <circle cx="100" cy="102" r="82" fill="rgba(255,215,0,0.16)" stroke="url(#gold_${uid})" stroke-width="3" stroke-dasharray="9 5"/>
+          <circle cx="100" cy="102" r="68" fill="none" stroke="rgba(255,230,130,0.75)" stroke-width="1.5"/>
+        `;
+      }
+
+      let body = "";
+
+      /* 1. 강아지 (아기 강아지 → 시바견 → 수호견 → 날개 신수) */
+      if (petId === "dog") {
+        if (stage === 0) {
+          body = `
+            ${shadow}
+            <!-- 접힌 귀 -->
+            <path d="M72 78 C54 80, 48 106, 62 114 C70 118, 76 104, 78 90 Z" fill="#8b5428" stroke="#5c3618" stroke-width="2"/>
+            <path d="M128 78 C146 80, 152 106, 138 114 C130 118, 124 104, 122 90 Z" fill="#8b5428" stroke="#5c3618" stroke-width="2"/>
+            <!-- 통통한 몸통 & 앞발 -->
+            <path d="M72 122 C66 146, 70 166, 82 169 L92 169 C94 162, 94 152, 92 146 L108 146 C106 152, 106 162, 108 169 L118 169 C130 166, 134 146, 128 122 Z" fill="url(#furDog_${uid})" stroke="#5c3618" stroke-width="2"/>
+            <ellipse cx="100" cy="144" rx="18" ry="20" fill="url(#furDogCream_${uid})"/>
+            <!-- 발가락 선 -->
+            <path d="M78 168 L78 164 M84 169 L84 164 M116 169 L116 164 M122 168 L122 164" stroke="#5c3618" stroke-width="1.5" stroke-linecap="round"/>
+            <!-- 머리 -->
+            <ellipse cx="100" cy="96" rx="34" ry="30" fill="url(#furDog_${uid})" stroke="#5c3618" stroke-width="2"/>
+            <!-- 주둥이 & 볼 털 -->
+            <ellipse cx="100" cy="107" rx="18" ry="13" fill="url(#furDogCream_${uid})"/>
+            <ellipse cx="86" cy="83" rx="5.5" ry="3" fill="#fff3e0" opacity="0.85"/>
+            <ellipse cx="114" cy="83" rx="5.5" ry="3" fill="#fff3e0" opacity="0.85"/>
+            <!-- 사실적인 눈 -->
+            <circle cx="85" cy="93" r="5.5" fill="#231812"/><circle cx="115" cy="93" r="5.5" fill="#231812"/>
+            <circle cx="86.8" cy="91.2" r="2" fill="#fff"/><circle cx="116.8" cy="91.2" r="2" fill="#fff"/>
+            <circle cx="83.5" cy="95" r="0.9" fill="#fff" opacity="0.6"/><circle cx="113.5" cy="95" r="0.9" fill="#fff" opacity="0.6"/>
+            <!-- 코 & 입 -->
+            <path d="M93 102 C93 98, 107 98, 107 102 C107 106, 102 109, 100 109 C98 109, 93 106, 93 102 Z" fill="#241914"/>
+            <ellipse cx="98" cy="101" rx="2.5" ry="1.2" fill="#7a685e" opacity="0.6"/>
+            <path d="M100 109 L100 112 M94 112 Q100 117 106 112" fill="none" stroke="#3a281e" stroke-width="1.8" stroke-linecap="round"/>
+          `;
+        } else if (stage === 1) {
+          body = `
+            ${shadow}
+            <!-- 말린 꼬리 -->
+            <path d="M126 144 C156 142, 166 118, 154 102 C146 92, 134 100, 140 112 C144 120, 134 126, 126 128 Z" fill="url(#furDog_${uid})" stroke="#5c3618" stroke-width="2"/>
+            <!-- 몸통 & 뒷다리 -->
+            <path d="M68 122 C60 144, 62 167, 78 170 L89 170 C90 156, 90 146, 92 140 L108 140 C110 146, 110 156, 111 170 L122 170 C138 167, 140 144, 132 122 Z" fill="url(#furDog_${uid})" stroke="#5c3618" stroke-width="2"/>
+            <path d="M80 124 C78 146, 84 164, 100 166 C116 164, 122 146, 120 124 Z" fill="url(#furDogCream_${uid})"/>
+            <!-- 쫑긋 선 시바견 귀 -->
+            <path d="M68 78 L66 42 L92 64 Z" fill="url(#furDog_${uid})" stroke="#5c3618" stroke-width="2"/>
+            <path d="M72 72 L71 50 L86 64 Z" fill="#f7e2c8"/>
+            <path d="M132 78 L134 42 L108 64 Z" fill="url(#furDog_${uid})" stroke="#5c3618" stroke-width="2"/>
+            <path d="M128 72 L129 50 L114 64 Z" fill="#f7e2c8"/>
+            <!-- 머리 -->
+            <ellipse cx="100" cy="92" rx="35" ry="30" fill="url(#furDog_${uid})" stroke="#5c3618" stroke-width="2"/>
+            <!-- 볼 털 -->
+            <path d="M66 96 C62 106, 74 118, 100 118 C126 118, 138 106, 134 96 C126 98, 114 96, 108 92 C102 90, 98 90, 92 92 C86 96, 74 98, 66 96 Z" fill="url(#furDogCream_${uid})"/>
+            <ellipse cx="83" cy="79" rx="6" ry="3.2" fill="#fff5e6"/>
+            <ellipse cx="117" cy="79" rx="6" ry="3.2" fill="#fff5e6"/>
+            <circle cx="84" cy="89" r="5" fill="#211611"/><circle cx="116" cy="89" r="5" fill="#211611"/>
+            <circle cx="85.5" cy="87.5" r="1.8" fill="#fff"/><circle cx="117.5" cy="87.5" r="1.8" fill="#fff"/>
+            <path d="M93 99 C93 95, 107 95, 107 99 C107 103, 102 106, 100 106 C98 106, 93 103, 93 99 Z" fill="#1e1410"/>
+            <path d="M100 106 L100 109 M92 109 Q100 114 108 109" fill="none" stroke="#2e2018" stroke-width="2" stroke-linecap="round"/>
+            <!-- 붉은 스카프 -->
+            <path d="M68 119 Q100 132 132 119 L128 131 Q100 142 72 131 Z" fill="#c1121f" stroke="#780000" stroke-width="1.8"/>
+            <path d="M96 131 L86 152 L100 146 L112 155 L106 131 Z" fill="#d62828" stroke="#780000" stroke-width="1.5"/>
+          `;
+        } else if (stage === 2) {
+          body = `
+            ${shadow}
+            <!-- 꼬리 -->
+            <path d="M132 146 C168 136, 174 108, 160 88" fill="none" stroke="#a66328" stroke-width="13" stroke-linecap="round"/>
+            <!-- 갑옷 망토 & 몸통 -->
+            <path d="M56 122 Q100 108 144 122 L148 168 Q100 178 52 168 Z" fill="#3a0ca3" opacity="0.22"/>
+            <path d="M62 122 Q100 110 138 122 L134 168 Q100 175 66 168 Z" fill="url(#armor_${uid})" stroke="#2b2d42" stroke-width="2.2"/>
+            <!-- 견갑 -->
+            <path d="M48 126 C52 114, 72 114, 78 128 C70 138, 54 138, 48 126 Z" fill="url(#armor_${uid})" stroke="#2b2d42" stroke-width="2"/>
+            <path d="M152 126 C148 114, 128 114, 122 128 C130 138, 146 138, 152 126 Z" fill="url(#armor_${uid})" stroke="#2b2d42" stroke-width="2"/>
+            <!-- 가슴 황금 문장 -->
+            <polygon points="100,126 116,134 112,155 100,164 88,155 84,134" fill="url(#gold_${uid})" stroke="#6c4b00" stroke-width="2"/>
+            <!-- 귀 -->
+            <path d="M66 76 L64 38 L90 62 Z" fill="url(#furDog_${uid})" stroke="#5c3618" stroke-width="2"/>
+            <path d="M134 76 L136 38 L110 62 Z" fill="url(#furDog_${uid})" stroke="#5c3618" stroke-width="2"/>
+            <!-- 머리 -->
+            <ellipse cx="100" cy="90" rx="35" ry="30" fill="url(#furDog_${uid})" stroke="#5c3618" stroke-width="2"/>
+            <path d="M68 96 C66 108, 78 116, 100 116 C122 116, 134 108, 132 96 Z" fill="url(#furDogCream_${uid})"/>
+            <!-- 투구 이마 보호대 -->
+            <path d="M66 76 Q100 50 134 76 L128 84 Q100 66 72 84 Z" fill="url(#armor_${uid})" stroke="#2b2d42" stroke-width="2"/>
+            <polygon points="100,42 106,66 94,66" fill="url(#gold_${uid})" stroke="#6c4b00" stroke-width="1.5"/>
+            <line x1="78" y1="84" x2="90" y2="87" stroke="#1e1410" stroke-width="2.6" stroke-linecap="round"/>
+            <line x1="122" y1="84" x2="110" y2="87" stroke="#1e1410" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="85" cy="91" r="4.8" fill="#1e1410"/><circle cx="115" cy="91" r="4.8" fill="#1e1410"/>
+            <circle cx="86.5" cy="89.5" r="1.5" fill="#fff"/><circle cx="116.5" cy="89.5" r="1.5" fill="#fff"/>
+            <ellipse cx="100" cy="100" rx="6.5" ry="4.5" fill="#1e1410"/>
+          `;
+        } else {
+          body = `
+            ${shadow}
+            <!-- 대형 깃털 날개 -->
+            <path d="M74 114 C46 72, 16 66, 10 92 C28 96, 40 108, 46 118 C28 118, 18 128, 20 142 C44 138, 62 132, 76 134 Z" fill="#ffffff" stroke="#d99100" stroke-width="2"/>
+            <path d="M126 114 C154 72, 184 66, 190 92 C172 96, 160 108, 154 118 C172 118, 182 128, 180 142 C156 138, 138 132, 124 134 Z" fill="#ffffff" stroke="#d99100" stroke-width="2"/>
+            <!-- 깃털 음영 -->
+            <path d="M32 96 C46 102, 58 112, 66 122 M28 124 C44 124, 58 126, 68 128" stroke="#f5cb5c" stroke-width="2" fill="none"/>
+            <path d="M168 96 C154 102, 142 112, 134 122 M172 124 C156 124, 142 126, 132 128" stroke="#f5cb5c" stroke-width="2" fill="none"/>
+            <!-- 신수 몸통 -->
+            <path d="M64 120 Q100 108 136 120 L132 167 Q100 176 68 167 Z" fill="url(#furDogCream_${uid})" stroke="#c98a00" stroke-width="2.2"/>
+            <polygon points="100,120 114,136 100,158 86,136" fill="#48cae4" stroke="#0077b6" stroke-width="2"/>
+            <!-- 귀 & 황금 장식 -->
+            <path d="M66 74 L68 36 L92 60 Z" fill="url(#gold_${uid})" stroke="#9e6c00" stroke-width="2"/>
+            <path d="M134 74 L132 36 L108 60 Z" fill="url(#gold_${uid})" stroke="#9e6c00" stroke-width="2"/>
+            <!-- 머리 -->
+            <ellipse cx="100" cy="90" rx="34" ry="29" fill="url(#furDogCream_${uid})" stroke="#c98a00" stroke-width="2.2"/>
+            <path d="M76 58 L88 40 L100 52 L112 40 L124 58 Z" fill="url(#gold_${uid})" stroke="#9e6c00" stroke-width="1.8"/>
+            <circle cx="85" cy="88" r="5" fill="#0077b6"/><circle cx="115" cy="88" r="5" fill="#0077b6"/>
+            <circle cx="86.5" cy="86.5" r="1.9" fill="#fff"/><circle cx="116.5" cy="86.5" r="1.9" fill="#fff"/>
+            <ellipse cx="100" cy="99" rx="5.5" ry="4" fill="#a66f00"/>
+            <path d="M92 106 Q100 112 108 106" fill="none" stroke="#8a5a00" stroke-width="2" stroke-linecap="round"/>
+          `;
+        }
+      }
+
+      /* 2. 고양이 (아기 냥이 → 도적 냥이 → 마법사 냥이 → 별빛 구미호 냥이) */
+      else if (petId === "cat") {
+        if (stage === 0) {
+          body = `
+            ${shadow}
+            <path d="M128 154 C156 150, 162 128, 152 114" fill="none" stroke="#b37444" stroke-width="8" stroke-linecap="round"/>
+            <path d="M72 126 C64 148, 68 168, 86 170 L114 170 C132 168, 136 148, 128 126 Z" fill="url(#furCat_${uid})" stroke="#6b4022" stroke-width="2"/>
+            <ellipse cx="100" cy="146" rx="18" ry="20" fill="#fff5eb"/>
+            <!-- 뾰족한 고양이 귀 -->
+            <path d="M70 84 L74 52 L96 72 Z" fill="url(#furCat_${uid})" stroke="#6b4022" stroke-width="2"/>
+            <path d="M75 78 L77 60 L90 72 Z" fill="#f7cad0"/>
+            <path d="M130 84 L126 52 L104 72 Z" fill="url(#furCat_${uid})" stroke="#6b4022" stroke-width="2"/>
+            <path d="M125 78 L123 60 L110 72 Z" fill="#f7cad0"/>
+            <!-- 머리 -->
+            <ellipse cx="100" cy="96" rx="33" ry="28" fill="url(#furCat_${uid})" stroke="#6b4022" stroke-width="2"/>
+            <!-- 이마 줄무늬 -->
+            <path d="M94 72 L94 81 M100 70 L100 80 M106 72 L106 81" stroke="#8a5027" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- 눈 -->
+            <ellipse cx="86" cy="94" rx="5.5" ry="6" fill="#2f3e46"/><ellipse cx="114" cy="94" rx="5.5" ry="6" fill="#2f3e46"/>
+            <ellipse cx="86" cy="94" rx="2.4" ry="5" fill="#111"/><ellipse cx="114" cy="94" rx="2.4" ry="5" fill="#111"/>
+            <circle cx="88" cy="91.5" r="1.8" fill="#fff"/><circle cx="116" cy="91.5" r="1.8" fill="#fff"/>
+            <!-- 코/입/수염 -->
+            <polygon points="96,102 104,102 100,107" fill="#ff8fab"/>
+            <path d="M100 107 C96 112, 92 111, 91 109 M100 107 C104 112, 108 111, 109 109" fill="none" stroke="#5a361b" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M58 98 L77 101 M57 105 L76 104 M142 98 L123 101 M143 105 L124 104" stroke="#5a361b" stroke-width="1.4" stroke-linecap="round"/>
+          `;
+        } else if (stage === 1) {
+          body = `
+            ${shadow}
+            <path d="M128 150 C166 138, 174 108, 158 88" fill="none" stroke="#9b6036" stroke-width="10" stroke-linecap="round"/>
+            <path d="M64 118 Q100 106 136 118 L148 168 L52 168 Z" fill="#a4161a" stroke="#660708" stroke-width="2"/>
+            <path d="M66 80 L70 42 L94 66 Z" fill="url(#furCat_${uid})" stroke="#6b4022" stroke-width="2"/>
+            <path d="M134 80 L130 42 L106 66 Z" fill="url(#furCat_${uid})" stroke="#6b4022" stroke-width="2"/>
+            <ellipse cx="100" cy="92" rx="34" ry="29" fill="url(#furCat_${uid})" stroke="#6b4022" stroke-width="2"/>
+            <circle cx="100" cy="126" r="8" fill="url(#gold_${uid})" stroke="#6c4b00" stroke-width="1.8"/>
+            <ellipse cx="85" cy="89" rx="5.5" ry="5.5" fill="#1e293b"/><ellipse cx="115" cy="89" rx="5.5" ry="5.5" fill="#1e293b"/>
+            <circle cx="87" cy="87" r="1.8" fill="#fff"/><circle cx="117" cy="87" r="1.8" fill="#fff"/>
+            <polygon points="96,97 104,97 100,102" fill="#ff8fab"/>
+            <path d="M56 96 L76 98 M56 104 L76 102 M144 96 L124 98 M144 104 L124 102" stroke="#5a361b" stroke-width="1.5" stroke-linecap="round"/>
+          `;
+        } else if (stage === 2) {
+          body = `
+            ${shadow}
+            <!-- 수정 지팡이 -->
+            <line x1="154" y1="68" x2="146" y2="168" stroke="#6c584c" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="154" cy="58" r="11" fill="#9d4edd" stroke="#e0aaff" stroke-width="2.5"/>
+            <path d="M58 122 Q100 108 142 122 L150 168 L50 168 Z" fill="#3c096c" stroke="#240046" stroke-width="2.5"/>
+            <ellipse cx="100" cy="96" rx="33" ry="28" fill="url(#furCat_${uid})" stroke="#6b4022" stroke-width="2"/>
+            <!-- 마법 모자 -->
+            <ellipse cx="100" cy="68" rx="48" ry="11" fill="#5a189a" stroke="#240046" stroke-width="2"/>
+            <path d="M74 66 L104 14 L126 66 Z" fill="#5a189a" stroke="#240046" stroke-width="2"/>
+            <polygon points="100,40 103,48 111,48 105,53 107,61 100,56 93,61 95,53 89,48 97,48" fill="#ffd166"/>
+            <ellipse cx="86" cy="94" rx="5" ry="5.5" fill="#9d4edd"/><ellipse cx="114" cy="94" rx="5" ry="5.5" fill="#9d4edd"/>
+            <circle cx="87.5" cy="92" r="1.7" fill="#fff"/><circle cx="115.5" cy="92" r="1.7" fill="#fff"/>
+            <polygon points="96,102 104,102 100,107" fill="#ff8fab"/>
+          `;
+        } else {
+          body = `
+            ${shadow}
+            <!-- 다중 꼬리 -->
+            <path d="M62 146 C18 122, 22 76, 36 68 C58 88, 72 122, 74 140 Z" fill="#c77dff" stroke="#5a189a" stroke-width="2"/>
+            <path d="M138 146 C182 122, 178 76, 164 68 C142 88, 128 122, 126 140 Z" fill="#c77dff" stroke="#5a189a" stroke-width="2"/>
+            <path d="M58 156 C22 156, 16 120, 26 108 C50 120, 68 140, 74 150 Z" fill="#e0aaff" stroke="#5a189a" stroke-width="2"/>
+            <path d="M142 156 C178 156, 184 120, 174 108 C150 120, 132 140, 126 150 Z" fill="#e0aaff" stroke="#5a189a" stroke-width="2"/>
+            <path d="M68 124 C62 146, 68 168, 86 170 L114 170 C132 168, 138 146, 132 124 Z" fill="url(#furRab_${uid})" stroke="#7b2cbf" stroke-width="2"/>
+            <path d="M66 78 L70 40 L94 64 Z" fill="#ffffff" stroke="#7b2cbf" stroke-width="2"/>
+            <path d="M134 78 L130 40 L106 64 Z" fill="#ffffff" stroke="#7b2cbf" stroke-width="2"/>
+            <ellipse cx="100" cy="92" rx="34" ry="29" fill="url(#furRab_${uid})" stroke="#7b2cbf" stroke-width="2"/>
+            <path d="M90 52 A10 10 0 1 0 110 52 A7 7 0 1 1 90 52" fill="url(#gold_${uid})" stroke="#8a5a00" stroke-width="1.2"/>
+            <ellipse cx="85" cy="89" rx="5.2" ry="5.8" fill="#7b2cbf"/><ellipse cx="115" cy="89" rx="5.2" ry="5.8" fill="#7b2cbf"/>
+            <circle cx="86.5" cy="87" r="1.8" fill="#fff"/><circle cx="116.5" cy="87" r="1.8" fill="#fff"/>
+            <polygon points="96,97 104,97 100,102" fill="#ff5d8f"/>
+          `;
+        }
+      }
+
+      /* 3. 햄스터 (아기 → 탐험가 → 기사단장 → 태양신) */
+      else if (petId === "hamster") {
+        if (stage === 0) {
+          body = `
+            ${shadow}
+            <circle cx="68" cy="70" r="13" fill="#b88440" stroke="#7f5524" stroke-width="2"/>
+            <circle cx="68" cy="70" r="7" fill="#f7cad0"/>
+            <circle cx="132" cy="70" r="13" fill="#b88440" stroke="#7f5524" stroke-width="2"/>
+            <circle cx="132" cy="70" r="7" fill="#f7cad0"/>
+            <ellipse cx="100" cy="118" rx="46" ry="44" fill="url(#furHam_${uid})" stroke="#7f5524" stroke-width="2"/>
+            <ellipse cx="100" cy="130" rx="30" ry="29" fill="#fffaf0"/>
+            <ellipse cx="68" cy="109" rx="11" ry="8" fill="#ff9eb5" opacity="0.45"/>
+            <ellipse cx="132" cy="109" rx="11" ry="8" fill="#ff9eb5" opacity="0.45"/>
+            <circle cx="84" cy="96" r="5.5" fill="#1e1510"/><circle cx="116" cy="96" r="5.5" fill="#1e1510"/>
+            <circle cx="85.8" cy="94" r="1.9" fill="#fff"/><circle cx="117.8" cy="94" r="1.9" fill="#fff"/>
+            <ellipse cx="100" cy="104" rx="5" ry="3.8" fill="#ff8fab"/>
+            <path d="M95 109 Q100 113 105 109" fill="none" stroke="#6b451c" stroke-width="1.8" stroke-linecap="round"/>
+            <ellipse cx="80" cy="160" rx="8" ry="5" fill="#f4b3c2" stroke="#7f5524" stroke-width="1.5"/>
+            <ellipse cx="120" cy="160" rx="8" ry="5" fill="#f4b3c2" stroke="#7f5524" stroke-width="1.5"/>
+          `;
+        } else if (stage === 1) {
+          body = `
+            ${shadow}
+            <circle cx="66" cy="66" r="14" fill="#b88440" stroke="#7f5524" stroke-width="2"/>
+            <circle cx="134" cy="66" r="14" fill="#b88440" stroke="#7f5524" stroke-width="2"/>
+            <ellipse cx="100" cy="118" rx="48" ry="46" fill="url(#furHam_${uid})" stroke="#7f5524" stroke-width="2"/>
+            <ellipse cx="100" cy="130" rx="31" ry="29" fill="#fffaf0"/>
+            <path d="M60 76 Q100 66 140 76 L138 87 Q100 76 62 87 Z" fill="#d62828" stroke="#780000" stroke-width="1.8"/>
+            <circle cx="84" cy="98" r="5.5" fill="#1e1510"/><circle cx="116" cy="98" r="5.5" fill="#1e1510"/>
+            <circle cx="85.8" cy="96" r="1.8" fill="#fff"/><circle cx="117.8" cy="96" r="1.8" fill="#fff"/>
+            <ellipse cx="100" cy="106" rx="5" ry="4" fill="#ff8fab"/>
+            <!-- 해바라기씨 -->
+            <ellipse cx="100" cy="140" rx="14" ry="9" fill="#4a3728" stroke="#2e2117" stroke-width="1.5"/>
+            <path d="M89 140 L111 140 M92 135 L108 135" stroke="#fff" stroke-width="1.5" opacity="0.7"/>
+          `;
+        } else if (stage === 2) {
+          body = `
+            ${shadow}
+            <rect x="148" y="64" width="8" height="72" rx="4" fill="url(#armor_${uid})" stroke="#343a40" stroke-width="1.8"/>
+            <rect x="140" y="114" width="24" height="7" rx="3" fill="url(#gold_${uid})" stroke="#7f5800" stroke-width="1.5"/>
+            <ellipse cx="100" cy="118" rx="48" ry="46" fill="url(#furHam_${uid})" stroke="#7f5524" stroke-width="2"/>
+            <path d="M56 92 Q100 36 144 92 Z" fill="url(#gold_${uid})" stroke="#7f5800" stroke-width="2.2"/>
+            <circle cx="100" cy="58" r="8" fill="#d62828"/>
+            <circle cx="84" cy="100" r="5.5" fill="#1e1510"/><circle cx="116" cy="100" r="5.5" fill="#1e1510"/>
+            <circle cx="85.8" cy="98" r="1.8" fill="#fff"/><circle cx="117.8" cy="98" r="1.8" fill="#fff"/>
+            <ellipse cx="100" cy="108" rx="5" ry="4" fill="#ff8fab"/>
+            <polygon points="100,124 120,132 114,155 100,164 86,155 80,132" fill="url(#armor_${uid})" stroke="#343a40" stroke-width="2"/>
+          `;
+        } else {
+          body = `
+            ${shadow}
+            <path d="M74 114 C36 66, 18 76, 16 108 C42 120, 62 130, 72 134 Z" fill="#ffb703" stroke="#d00000" stroke-width="2"/>
+            <path d="M126 114 C164 66, 182 76, 184 108 C158 120, 138 130, 128 134 Z" fill="#ffb703" stroke="#d00000" stroke-width="2"/>
+            <ellipse cx="100" cy="118" rx="48" ry="46" fill="#fff3b0" stroke="#c98a00" stroke-width="2.2"/>
+            <path d="M56 128 Q100 118 144 128 L138 164 Q100 174 62 164 Z" fill="#c1121f" stroke="#780000" stroke-width="2"/>
+            <path d="M74 64 L88 44 L100 58 L112 44 L126 64 Z" fill="url(#gold_${uid})" stroke="#8a5a00" stroke-width="2"/>
+            <circle cx="84" cy="96" r="5.5" fill="#9d0208"/><circle cx="116" cy="96" r="5.5" fill="#9d0208"/>
+            <circle cx="85.8" cy="94" r="1.8" fill="#fff"/><circle cx="117.8" cy="94" r="1.8" fill="#fff"/>
+            <ellipse cx="100" cy="104" rx="5" ry="4" fill="#ff8fab"/>
+          `;
+        }
+      }
+
+      /* 4. 토끼 (아기 → 달빛 궁수 → 성기사 → 월광 여신) */
+      else if (petId === "rabbit") {
+        if (stage === 0) {
+          body = `
+            ${shadow}
+            <ellipse cx="80" cy="54" rx="11" ry="34" fill="url(#furRab_${uid})" stroke="#a69598" stroke-width="2" transform="rotate(-10 80 54)"/>
+            <ellipse cx="80" cy="56" rx="5.5" ry="22" fill="#f7cad0" transform="rotate(-10 80 56)"/>
+            <ellipse cx="120" cy="54" rx="11" ry="34" fill="url(#furRab_${uid})" stroke="#a69598" stroke-width="2" transform="rotate(10 120 54)"/>
+            <ellipse cx="120" cy="56" rx="5.5" ry="22" fill="#f7cad0" transform="rotate(10 120 56)"/>
+            <path d="M68 126 C60 150, 68 168, 84 170 L116 170 C132 168, 140 150, 132 126 Z" fill="url(#furRab_${uid})" stroke="#a69598" stroke-width="2"/>
+            <ellipse cx="100" cy="98" rx="33" ry="29" fill="url(#furRab_${uid})" stroke="#a69598" stroke-width="2"/>
+            <circle cx="86" cy="94" r="5" fill="#2e2a27"/><circle cx="114" cy="94" r="5" fill="#2e2a27"/>
+            <circle cx="87.8" cy="92.2" r="1.8" fill="#fff"/><circle cx="115.8" cy="92.2" r="1.8" fill="#fff"/>
+            <path d="M97 102 L103 102 L100 106 Z" fill="#ff8fab"/>
+            <path d="M100 106 Q96 110 93 108 M100 106 Q104 110 107 108" fill="none" stroke="#8a7173" stroke-width="1.6" stroke-linecap="round"/>
+          `;
+        } else if (stage === 1) {
+          body = `
+            ${shadow}
+            <ellipse cx="78" cy="48" rx="12" ry="38" fill="url(#furRab_${uid})" stroke="#a69598" stroke-width="2" transform="rotate(-12 78 48)"/>
+            <ellipse cx="122" cy="48" rx="12" ry="38" fill="url(#furRab_${uid})" stroke="#a69598" stroke-width="2" transform="rotate(12 122 48)"/>
+            <path d="M60 120 Q100 108 140 120 L146 168 L54 168 Z" fill="#2d6a4f" stroke="#1b4332" stroke-width="2"/>
+            <ellipse cx="100" cy="94" rx="34" ry="29" fill="url(#furRab_${uid})" stroke="#a69598" stroke-width="2"/>
+            <circle cx="86" cy="90" r="5" fill="#2e2a27"/><circle cx="114" cy="90" r="5" fill="#2e2a27"/>
+            <circle cx="87.8" cy="88.2" r="1.8" fill="#fff"/><circle cx="115.8" cy="88.2" r="1.8" fill="#fff"/>
+            <circle cx="100" cy="98" r="4.2" fill="#ff8fab"/>
+            <path d="M84 126 L100 134 L116 126 L100 118 Z" fill="url(#gold_${uid})" stroke="#7f5800" stroke-width="1.8"/>
+          `;
+        } else if (stage === 2) {
+          body = `
+            ${shadow}
+            <ellipse cx="76" cy="46" rx="12" ry="42" fill="#f8f9fa" stroke="#6c757d" stroke-width="2" transform="rotate(-10 76 46)"/>
+            <ellipse cx="124" cy="46" rx="12" ry="42" fill="#f8f9fa" stroke="#6c757d" stroke-width="2" transform="rotate(10 124 46)"/>
+            <path d="M58 122 Q100 110 142 122 L136 166 Q100 176 64 166 Z" fill="url(#armor_${uid})" stroke="#343a40" stroke-width="2.2"/>
+            <polygon points="100,126 114,136 100,158 86,136" fill="#4cc9f0" stroke="#0077b6" stroke-width="1.8"/>
+            <ellipse cx="100" cy="94" rx="34" ry="29" fill="url(#furRab_${uid})" stroke="#6c757d" stroke-width="2"/>
+            <path d="M78 68 L88 52 L100 62 L112 52 L122 68 Z" fill="#4cc9f0" stroke="#0077b6" stroke-width="1.8"/>
+            <circle cx="86" cy="92" r="5" fill="#2e2a27"/><circle cx="114" cy="92" r="5" fill="#2e2a27"/>
+            <circle cx="100" cy="100" r="4.2" fill="#ff8fab"/>
+          `;
+        } else {
+          body = `
+            ${shadow}
+            <circle cx="100" cy="96" r="58" fill="rgba(255,243,176,0.45)" stroke="#ffd166" stroke-width="2.5"/>
+            <path d="M72 114 C36 70, 18 76, 16 110 C42 122, 62 132, 72 136 Z" fill="#e0fbfc" stroke="#3d5a80" stroke-width="2"/>
+            <path d="M128 114 C164 70, 182 76, 184 110 C158 122, 138 132, 128 136 Z" fill="#e0fbfc" stroke="#3d5a80" stroke-width="2"/>
+            <ellipse cx="76" cy="46" rx="12" ry="42" fill="#ffffff" stroke="#3d5a80" stroke-width="2" transform="rotate(-10 76 46)"/>
+            <ellipse cx="124" cy="46" rx="12" ry="42" fill="#ffffff" stroke="#3d5a80" stroke-width="2" transform="rotate(10 124 46)"/>
+            <ellipse cx="100" cy="134" rx="36" ry="34" fill="#e0fbfc" stroke="#3d5a80" stroke-width="2"/>
+            <ellipse cx="100" cy="94" rx="34" ry="29" fill="url(#furRab_${uid})" stroke="#3d5a80" stroke-width="2"/>
+            <path d="M90 52 A10 10 0 1 0 110 52 A7 7 0 1 1 90 52" fill="url(#gold_${uid})"/>
+            <circle cx="86" cy="92" r="5" fill="#3d5a80"/><circle cx="114" cy="92" r="5" fill="#3d5a80"/>
+            <circle cx="100" cy="100" r="4.2" fill="#ff8fab"/>
+          `;
+        }
+      }
+
+      /* 5. 앵무새 (아기 → 해적 선장 → 폭풍 기사 → 전설의 불사조) */
+      else {
+        if (stage === 0) {
+          body = `
+            ${shadow}
+            <ellipse cx="62" cy="122" rx="13" ry="24" fill="#1b4332" transform="rotate(18 62 122)"/>
+            <ellipse cx="138" cy="122" rx="13" ry="24" fill="#1b4332" transform="rotate(-18 138 122)"/>
+            <ellipse cx="100" cy="118" rx="34" ry="43" fill="url(#parrotBody_${uid})" stroke="#1b4332" stroke-width="2"/>
+            <ellipse cx="100" cy="130" rx="20" ry="25" fill="#d8f3dc"/>
+            <ellipse cx="100" cy="88" rx="26" ry="24" fill="#52b788" stroke="#1b4332" stroke-width="2"/>
+            <circle cx="87" cy="90" r="5.5" fill="#fff"/><circle cx="113" cy="90" r="5.5" fill="#fff"/>
+            <circle cx="87" cy="90" r="3" fill="#1b1b1b"/><circle cx="113" cy="90" r="3" fill="#1b1b1b"/>
+            <path d="M92 98 Q100 94 108 98 L100 115 Z" fill="url(#gold_${uid})" stroke="#9e6c00" stroke-width="1.8"/>
+            <path d="M84 162 L80 172 M90 162 L90 172 M110 162 L110 172 M116 162 L120 172" stroke="#d49300" stroke-width="3" stroke-linecap="round"/>
+          `;
+        } else if (stage === 1) {
+          body = `
+            ${shadow}
+            <ellipse cx="58" cy="124" rx="16" ry="26" fill="#1b4332" transform="rotate(20 58 124)"/>
+            <ellipse cx="142" cy="124" rx="16" ry="26" fill="#1b4332" transform="rotate(-20 142 124)"/>
+            <ellipse cx="100" cy="120" rx="36" ry="44" fill="url(#parrotBody_${uid})" stroke="#1b4332" stroke-width="2"/>
+            <ellipse cx="100" cy="130" rx="22" ry="25" fill="#d8f3dc"/>
+            <path d="M60 72 Q100 36 140 72 Z" fill="#212529" stroke="#000" stroke-width="2"/>
+            <circle cx="100" cy="58" r="6" fill="#fff"/>
+            <line x1="72" y1="88" x2="128" y2="96" stroke="#212529" stroke-width="3"/>
+            <circle cx="86" cy="92" r="7" fill="#212529"/><circle cx="114" cy="94" r="5" fill="#1b1b1b"/>
+            <path d="M92 102 Q100 98 108 102 L100 116 Z" fill="url(#gold_${uid})" stroke="#9e6c00" stroke-width="1.8"/>
+          `;
+        } else if (stage === 2) {
+          body = `
+            ${shadow}
+            <path d="M68 110 C28 66, 16 74, 18 114 C44 128, 62 134, 72 138 Z" fill="#1d3557" stroke="#457b9d" stroke-width="2.2"/>
+            <path d="M132 110 C172 66, 184 74, 182 114 C156 128, 138 134, 128 138 Z" fill="#1d3557" stroke="#457b9d" stroke-width="2.2"/>
+            <ellipse cx="100" cy="118" rx="38" ry="46" fill="#2a9d8f" stroke="#1b4332" stroke-width="2.2"/>
+            <ellipse cx="100" cy="128" rx="22" ry="26" fill="#a8dadc"/>
+            <path d="M84 70 L100 36 L116 70 Z" fill="#e63946" stroke="#9d0208" stroke-width="1.8"/>
+            <circle cx="85" cy="92" r="5.5" fill="#1b1b1b"/><circle cx="115" cy="92" r="5.5" fill="#1b1b1b"/>
+            <path d="M92 100 Q100 96 108 100 L100 116 Z" fill="url(#gold_${uid})" stroke="#9e6c00" stroke-width="1.8"/>
+          `;
+        } else {
+          body = `
+            ${shadow}
+            <path d="M70 110 C20 44, 10 66, 12 104 C38 118, 44 138, 48 144 C64 132, 72 138, 76 140 Z" fill="#ff5400" stroke="#ffd166" stroke-width="2.2"/>
+            <path d="M130 110 C180 44, 190 66, 188 104 C162 118, 156 138, 152 144 C136 132, 128 138, 124 140 Z" fill="#ff5400" stroke="#ffd166" stroke-width="2.2"/>
+            <ellipse cx="100" cy="118" rx="38" ry="46" fill="url(#phoenixBody_${uid})" stroke="#9d0208" stroke-width="2"/>
+            <ellipse cx="100" cy="130" rx="22" ry="26" fill="#ffd166"/>
+            <path d="M82 70 Q92 30 100 54 Q110 22 118 70 Z" fill="#ffd166" stroke="#d00000" stroke-width="1.8"/>
+            <circle cx="85" cy="92" r="5.5" fill="#fff"/><circle cx="115" cy="92" r="5.5" fill="#fff"/>
+            <circle cx="85" cy="92" r="2.5" fill="#d00000"/><circle cx="115" cy="92" r="2.5" fill="#d00000"/>
+            <path d="M92 100 Q100 96 108 100 L100 116 Z" fill="#ffd166" stroke="#d00000" stroke-width="1.8"/>
+          `;
+        }
+      }
+
+      return `<svg viewBox="0 0 200 190" xmlns="http://www.w3.org/2000/svg">${defs}${aura}${body}</svg>`;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => { t.style.display = "none"; }, 2200);
+    }
+
+    function spawnFloat(text) {
+      const stage = document.getElementById("petStage");
+      const el = document.createElement("div");
+      el.className = "float-txt";
+      el.textContent = text;
+      el.style.left = (40 + Math.random() * 18) + "%";
+      el.style.top = "42%";
+      stage.appendChild(el);
+      setTimeout(() => el.remove(), 920);
+    }
+
+    function addExp(amount) {
+      const pet = state.ownedPets[state.activePetId];
+      if (pet.level >= 50) {
+        showToast("이미 최대 레벨(Lv.50)에 도달했어요!");
+        return;
+      }
+      const prevStage = getStageInfo(pet.level).stage;
+      pet.exp += amount;
+
+      let leveledUp = false;
+      while (pet.level < 50) {
+        const need = getExpNeeded(pet.level);
+        if (pet.exp >= need) {
+          pet.exp -= need;
+          pet.level += 1;
+          leveledUp = true;
+        } else {
+          break;
+        }
+      }
+      if (pet.level >= 50) pet.exp = 0;
+
+      const newStage = getStageInfo(pet.level).stage;
+      const wrap = document.getElementById("petSvgWrap");
+      wrap.classList.remove("bounce", "evolve");
+      void wrap.offsetWidth;
+
+      if (newStage > prevStage) {
+        pet.skinStage = newStage; // 진화 시 새 스킨 자동 장착 (이전 스킨은 언제든 다시 선택 가능)
+        wrap.classList.add("evolve");
+        showToast(`🎉 축하해요! ${getStageInfo(pet.level).label} 단계로 진화했어요! (이전 스킨 장착 가능)`);
+      } else if (leveledUp) {
+        wrap.classList.add("bounce");
+        showToast(`✨ 레벨 업! Lv.${pet.level} 달성!`);
+      } else {
+        wrap.classList.add("bounce");
+      }
+
+      spawnFloat(`+${amount} EXP`);
+      saveState();
+      render();
+    }
+
+    function feedNormal(count) {
+      const pet = state.ownedPets[state.activePetId];
+      if (pet.level >= 50) return;
+
+      const available = state.daily.freeNormalLeft + state.inventory.normalFood;
+      const toUse = Math.min(count, available);
+      if (toUse <= 0) return;
+
+      let remaining = toUse;
+      const useFree = Math.min(remaining, state.daily.freeNormalLeft);
+      state.daily.freeNormalLeft -= useFree;
+      remaining -= useFree;
+
+      if (remaining > 0) state.inventory.normalFood -= remaining;
+      state.daily.fedNormalCount += toUse;
+      addExp(5 * toUse);
+    }
+
+    function feedPremium(count) {
+      const pet = state.ownedPets[state.activePetId];
+      if (pet.level >= 50) return;
+
+      const toUse = Math.min(count, state.inventory.premiumFood);
+      if (toUse <= 0) return;
+
+      state.inventory.premiumFood -= toUse;
+      addExp(20 * toUse);
+    }
+
+    function renderHome() {
+      const pet = state.ownedPets[state.activePetId];
+      const info = getStageInfo(pet.level);
+      const need = getExpNeeded(pet.level);
+      const maxStage = info.stage;
+
+      if (typeof pet.skinStage !== "number" || pet.skinStage > maxStage) {
+        pet.skinStage = maxStage;
+      }
+      const equippedStage = pet.skinStage;
+
+      document.getElementById("petName").textContent = pet.name;
+      const gradeEl = document.getElementById("petGrade");
+      gradeEl.textContent = info.label;
+      gradeEl.className = `badge ${info.gradeClass}`;
+      document.getElementById("petLv").textContent = pet.level >= 50 ? "Lv.50 (MAX)" : `Lv.${pet.level}`;
+      document.getElementById("stageLabel").textContent = info.desc;
+      document.getElementById("expText").textContent = pet.level >= 50 ? "MAX" : `${pet.exp} / ${need} EXP`;
+      document.getElementById("expFill").style.width = pet.level >= 50 ? "100%" : `${Math.min(100, (pet.exp / need) * 100)}%`;
+
+      // 장착한 스킨 단계에 맞춰 배경과 펫 외형 렌더링
+      const stageEl = document.getElementById("petStage");
+      stageEl.className = `stage stage-${equippedStage}`;
+      document.getElementById("petSvgWrap").innerHTML = renderPetSVG(state.activePetId, equippedStage);
+
+      // 스킨 선택 버튼 렌더링
+      document.getElementById("skinStatusText").textContent = `현재: ${STAGE_NAMES[equippedStage]}`;
+      const pillsEl = document.getElementById("skinPills");
+      pillsEl.innerHTML = "";
+      STAGE_NAMES.forEach((label, idx) => {
+        const btn = document.createElement("button");
+        const unlocked = idx <= maxStage;
+        btn.className = `skin-pill ${equippedStage === idx ? "active" : ""}`;
+        btn.disabled = !unlocked;
+        btn.textContent = unlocked ? label : `🔒 ${label}`;
+        if (unlocked) {
+          btn.onclick = () => {
+            pet.skinStage = idx;
+            saveState();
+            render();
+            showToast(`✨ [${label}] 스킨을 장착했어요!`);
+          };
+        }
+        pillsEl.appendChild(btn);
+      });
+
+      const freeLeft = state.daily.freeNormalLeft;
+      const nOwn = state.inventory.normalFood;
+      const totalNormal = freeLeft + nOwn;
+      const pOwn = state.inventory.premiumFood;
+
+      document.getElementById("normalInfo").textContent = `무료 ${freeLeft}/5 · 보유 ${nOwn}`;
+      document.getElementById("premiumInfo").textContent = `보유 ${pOwn}개`;
+
+      document.getElementById("feedNormalBtn").disabled = totalNormal <= 0 || pet.level >= 50;
+      document.getElementById("feedNormal5Btn").disabled = totalNormal <= 0 || pet.level >= 50;
+      document.getElementById("feedPremiumBtn").disabled = pOwn <= 0 || pet.level >= 50;
+      document.getElementById("feedPremium5Btn").disabled = pOwn <= 0 || pet.level >= 50;
+
+      document.getElementById("petTouchStat").textContent = state.daily.petTouches;
+      document.getElementById("ownedStat").textContent = Object.keys(state.ownedPets).length;
+    }
+
+    function renderCollection() {
+      const grid = document.getElementById("petGrid");
+      grid.innerHTML = "";
+      PET_TYPES.forEach(p => {
+        const owned = state.ownedPets[p.id];
+        const isSel = state.activePetId === p.id;
+        const maxStage = owned ? getStageInfo(owned.level).stage : 0;
+        const displayStage = owned ? (typeof owned.skinStage === "number" ? Math.min(owned.skinStage, maxStage) : maxStage) : 0;
+
+        const div = document.createElement("div");
+        div.className = `pet-slot ${owned ? "owned" : "locked"} ${isSel ? "selected" : ""}`;
+        div.innerHTML = `
+          ${renderPetSVG(p.id, displayStage)}
+          <div class="slot-name">${owned ? owned.name : p.species}</div>
+          <div class="slot-meta">${owned ? `Lv.${owned.level} · 스킨: ${STAGE_NAMES[displayStage]}${isSel ? " (육성 중)" : ""}` : "미보유 (펫 뽑기)"}</div>
+        `;
+        if (owned) {
+          div.onclick = () => {
+            state.activePetId = p.id;
+            saveState();
+            render();
+            showToast(`${owned.name}(으)로 파트너를 바꿨어요!`);
+          };
+        }
+        grid.appendChild(div);
+      });
+    }
+
+    function renderMissions() {
+      const list = document.getElementById("missionList");
+      const m = state.daily.missionsClaimed;
+      const items = [
+        { key: "checkin", title: "오늘 출석 체크하기", prog: "1 / 1", ready: true, claimed: m.checkin },
+        { key: "feed3", title: "일반 먹이 3회 주기", prog: `${Math.min(3, state.daily.fedNormalCount)} / 3`, ready: state.daily.fedNormalCount >= 3, claimed: m.feed3 },
+        { key: "touch5", title: "펫 5번 쓰다듬기", prog: `${Math.min(5, state.daily.petTouches)} / 5`, ready: state.daily.petTouches >= 5, claimed: m.touch5 }
+      ];
+      list.innerHTML = "";
+      items.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "mission-item";
+        row.innerHTML = `
+          <div class="mission-info">
+            <div class="mission-title">${item.title}</div>
+            <div class="mission-prog">진행도: ${item.prog} · 보상: 티켓 1장</div>
+          </div>
+          <button class="mission-btn ${item.claimed || !item.ready ? "done" : ""}" ${item.claimed || !item.ready ? "disabled" : ""}>
+            ${item.claimed ? "완료" : item.ready ? "받기" : "진행중"}
+          </button>
+        `;
+        const btn = row.querySelector("button");
+        if (!item.claimed && item.ready) {
+          btn.onclick = () => {
+            state.daily.missionsClaimed[item.key] = true;
+            state.inventory.tickets += 1;
+            saveState();
+            render();
+            showToast("🎟️ 뽑기 티켓 1장을 받았어요!");
+          };
+        }
+        list.appendChild(row);
+      });
+    }
+
+    function render() {
+      document.getElementById("ticketCount").textContent = state.inventory.tickets;
+      renderHome();
+      renderCollection();
+      renderMissions();
+    }
+
+    function doGacha(count) {
+      if (state.inventory.tickets < count) {
+        showToast(`티켓이 부족해요! (필요: ${count}장 / 보유: ${state.inventory.tickets}장)`);
+        return;
+      }
+      state.inventory.tickets -= count;
+
+      if (gachaMode === "food") {
+        let gotNormal = 0;
+        let gotPremium = 0;
+        for (let i = 0; i < count; i++) {
+          const r = Math.random() * 100;
+          if (r < 60) gotNormal += 2;
+          else if (r < 90) gotPremium += 1;
+          else gotPremium += 2;
+        }
+        state.inventory.normalFood += gotNormal;
+        state.inventory.premiumFood += gotPremium;
+
+        document.getElementById("gachaIcon").innerHTML = count >= 10 ? "🎉" : (gotPremium > 0 ? "🥩" : "🍖");
+        document.getElementById("gachaResult").innerHTML =
+          `[${count}회 뽑기 결과]<br>일반 먹이 +${gotNormal}개 · 고급 먹이 +${gotPremium}개 획득!`;
+      } else {
+        let newPets = [];
+        let dupCount = 0;
+        let lastPicked = PET_TYPES[0];
+        for (let i = 0; i < count; i++) {
+          const picked = PET_TYPES[Math.floor(Math.random() * PET_TYPES.length)];
+          lastPicked = picked;
+          if (state.ownedPets[picked.id]) {
+            state.inventory.premiumFood += 2;
+            dupCount += 1;
+          } else {
+            state.ownedPets[picked.id] = { name: picked.defaultName, level: 1, exp: 0, skinStage: 0 };
+            newPets.push(picked.species);
+          }
+        }
+
+        if (count === 1) {
+          document.getElementById("gachaIcon").innerHTML = `<div style="width:96px;height:96px;margin:0 auto;">${renderPetSVG(lastPicked.id, 0)}</div>`;
+          document.getElementById("gachaResult").textContent = newPets.length
+            ? `🎉 신규 펫 [${lastPicked.species}] 획득!`
+            : `${lastPicked.species} 중복! 고급 먹이 +2개로 전환`;
+        } else {
+          document.getElementById("gachaIcon").innerHTML = "🎊";
+          document.getElementById("gachaResult").innerHTML =
+            `[${count}회 펫 뽑기 결과]<br>` +
+            (newPets.length ? `신규: ${newPets.join(", ")}<br>` : "신규 펫 없음<br>") +
+            `중복 전환: 고급 먹이 +${dupCount * 2}개`;
+        }
+      }
+
+      saveState();
+      render();
+    }
+
+    // Event bindings
+    document.querySelectorAll(".nav button").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".content").forEach(c => c.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      };
+    });
+
+    document.getElementById("petName").onclick = () => {
+      const pet = state.ownedPets[state.activePetId];
+      const next = prompt("펫의 새 이름을 입력해 주세요 (최대 10자)", pet.name);
+      if (next && next.trim()) {
+        pet.name = next.trim().slice(0, 10);
+        saveState();
+        render();
+      }
+    };
+
+    document.getElementById("petStage").onclick = () => {
+      state.daily.petTouches += 1;
+      document.getElementById("petBubble").textContent = LINES[Math.floor(Math.random() * LINES.length)];
+      const wrap = document.getElementById("petSvgWrap");
+      wrap.classList.remove("bounce");
+      void wrap.offsetWidth;
+      wrap.classList.add("bounce");
+      spawnFloat("❤️");
+      saveState();
+      render();
+    };
+
+    document.getElementById("feedNormalBtn").onclick = () => feedNormal(1);
+    document.getElementById("feedNormal5Btn").onclick = () => feedNormal(5);
+    document.getElementById("feedPremiumBtn").onclick = () => feedPremium(1);
+    document.getElementById("feedPremium5Btn").onclick = () => feedPremium(5);
+
+    document.getElementById("segFood").onclick = () => {
+      gachaMode = "food";
+      document.getElementById("segFood").classList.add("active");
+      document.getElementById("segPet").classList.remove("active");
+      document.getElementById("gachaIcon").innerHTML = "🎁";
+      document.getElementById("gachaResult").textContent = "먹이 뽑기 준비 완료!";
+    };
+
+    document.getElementById("segPet").onclick = () => {
+      gachaMode = "pet";
+      document.getElementById("segPet").classList.add("active");
+      document.getElementById("segFood").classList.remove("active");
+      document.getElementById("gachaIcon").innerHTML = "🥚";
+      document.getElementById("gachaResult").textContent = "5종 각 20% 펫 뽑기 준비 완료!";
+    };
+
+    document.getElementById("pull1Btn").onclick = () => doGacha(1);
+    document.getElementById("pull10Btn").onclick = () => doGacha(10);
+    document.getElementById("pull100Btn").onclick = () => doGacha(100);
+
+    document.getElementById("buyTickets10Btn").onclick = () => {
+      state.inventory.tickets += 10;
+      saveState();
+      render();
+      showToast("💳 [테스트] 티켓 10장이 충전되었습니다!");
+    };
+    document.getElementById("buyTickets100Btn").onclick = () => {
+      state.inventory.tickets += 100;
+      saveState();
+      render();
+      showToast("💳 [테스트] 티켓 100장이 충전되었습니다!");
+    };
+
+    document.getElementById("rateBtn").onclick = () => document.getElementById("rateModal").classList.add("open");
+    document.getElementById("closeRateBtn").onclick = () => document.getElementById("rateModal").classList.remove("open");
+
+    document.getElementById("nextDayBtn").onclick = () => {
+      checkDailyReset(true);
+      render();
+      showToast("☀️ 다음 날이 되어 무료 먹이와 미션이 초기화됐어요!");
+    };
+
+    document.getElementById("resetBtn").onclick = () => {
+      if (confirm("모든 펫과 진행 상황을 초기화할까요?")) {
+        state = createInitialState();
+        saveState();
+        render();
+        showToast("초기화되었습니다!");
+      }
+    };
+
+    checkDailyReset(false);
+    render();
+  </script>
+</body>
+</html>
